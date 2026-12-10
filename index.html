@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BioLab 3D — Thực Hành Sinh Học 10 (V3.0)</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- =====================================================
+       MÀN HÌNH CHỜ: CHỌN NHÂN VẬT 3D & BỐI CẢNH KHỞI ĐẦU
+  ====================================================== -->
+  <section class="lobby-overlay" id="lobbyOverlay">
+    <div class="lobby-card">
+      <div class="lobby-preview-pane">
+        <div class="lobby-badge">BIOLAB 3D · PHIÊN BẢN V3.0 (ĐỢT 1–3)</div>
+        <div class="preview-canvas-wrap" id="previewCanvasWrap"></div>
+        <div class="preview-caption" id="previewCaption">
+          Đang xem trước nhân vật 3D (Kéo để xoay)
+        </div>
+      </div>
+
+      <div class="lobby-config-pane">
+        <div class="lobby-head">
+          <h1>Phòng Thí Nghiệm <span>Sinh Học 3D</span></h1>
+          <p>Trọn bộ thực hành SGK Sinh học 10 (Kết nối tri thức): Tế bào, Thẩm thấu, Enzyme, Phân bào &amp; Lên men vi sinh.</p>
+        </div>
+
+        <div class="realtime-pill">
+          <span class="rt-dot" id="lobbyTimeDot"></span>
+          <span>Giờ thực tế: <strong id="lobbyClock">--:--:--</strong> · <span id="lobbySkyStatus">Đang đồng bộ…</span></span>
+        </div>
+
+        <div class="config-block">
+          <label class="config-label">1. CHỌN NHÂN VẬT (HỖ TRỢ FILE .GLB)</label>
+          <div class="char-grid" id="charGrid">
+            <button class="select-card active" type="button" data-char="male">
+              <span class="card-emoji">🧑‍🎓</span>
+              <strong>Minh (Nam sinh)</strong>
+              <small>student_male.glb</small>
+            </button>
+            <button class="select-card" type="button" data-char="female">
+              <span class="card-emoji">👩‍🎓</span>
+              <strong>Linh (Nữ sinh)</strong>
+              <small>student_female.glb</small>
+            </button>
+            <button class="select-card" type="button" data-char="researcher">
+              <span class="card-emoji">🥼</span>
+              <strong>TS. Khoa</strong>
+              <small>researcher.glb</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <label class="config-label">2. CHỌN BỐI CẢNH BẮT ĐẦU</label>
+          <div class="scene-grid" id="sceneGrid">
+            <button class="select-card active" type="button" data-scene="home">
+              <span class="card-emoji">🏠</span>
+              <strong>Tại nhà (Phòng ngủ)</strong>
+              <small>Góc học tập, giường ngủ 8 tiếng, laptop báo cáo, sách SGK</small>
+            </button>
+            <button class="select-card" type="button" data-scene="lab">
+              <span class="card-emoji">🔬</span>
+              <strong>Phòng thí nghiệm</strong>
+              <small>Kính hiển vi, giá ống nghiệm Enzyme, trạm ủ lên men vi sinh</small>
+            </button>
+          </div>
+        </div>
+
+        <button class="start-btn" id="btnStartApp" type="button">
+          Bắt đầu vào không gian 3D →
+        </button>
+
+        <p class="lobby-note">
+          ✦ Trời sáng / tối tự động chạy theo <strong>đồng hồ thực tế</strong> trên máy tính.
+          Khi chưa có file <code>.glb</code> trong thư mục <code>models/</code>, ứng dụng tự dùng mô hình 3D dự phòng.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       KHÔNG GIAN 3D CHÍNH & HUD NHẬP VAI
+  ====================================================== -->
+  <main class="world-stage" id="worldStage">
+    <div class="viewport-wrap" id="worldCanvasWrap"></div>
+
+    <!-- NHÃN GỢI Ý KHI RÊ CHUỘT VÀO ĐỒ VẬT 3D -->
+    <div class="hover-tooltip hidden" id="hoverTooltip"></div>
+
+    <!-- HUD GÓC TRÊN TRÁI: VỊ TRÍ, ĐỒNG HỒ THỰC, THỂ LỰC -->
+    <header class="hud-top-left">
+      <div class="hud-pill room-pill">
+        <span class="pill-dot"></span>
+        <strong id="hudRoomName">Tại nhà · Phòng ngủ &amp; Góc học tập</strong>
+      </div>
+      <div class="hud-stats-row">
+        <div class="hud-pill clock-pill">
+          <span id="hudSkyIcon">☀️</span>
+          <strong id="hudClock">08:00:00</strong>
+          <small id="hudTimeMode">Giờ thực</small>
+        </div>
+        <div class="hud-pill energy-pill">
+          <span>⚡ Thể lực</span>
+          <div class="energy-bar"><div class="energy-fill" id="hudEnergyFill"></div></div>
+          <strong id="hudEnergyText">100%</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- THANH CHUYỂN 4 GÓC NHÌN ĐA CHIỀU (GIỮA TRÊN) -->
+    <nav class="camera-dock" id="cameraDock" role="toolbar" aria-label="Chọn góc nhìn 3D">
+      <button class="cam-btn" type="button" data-cam="fp" title="Góc nhìn thứ nhất (Phím 1)">
+        <kbd>1</kbd>
+        <span>Thứ nhất</span>
+      </button>
+      <button class="cam-btn active" type="button" data-cam="tp" title="Góc nhìn thứ 3 (Phím 2)">
+        <kbd>2</kbd>
+        <span>Thứ 3</span>
+      </button>
+      <button class="cam-btn" type="button" data-cam="free" title="Toàn cảnh / Cận cảnh tự do 360° (Phím 3)">
+        <kbd>3</kbd>
+        <span>Tự do 360°</span>
+      </button>
+      <button class="cam-btn" type="button" data-cam="top" title="Nhìn từ trên xuống (Phím 4)">
+        <kbd>4</kbd>
+        <span>Trên xuống</span>
+      </button>
+      <button class="cam-cycle-btn" id="btnCycleCam" type="button" title="Đổi nhanh vòng tròn các góc nhìn (Phím V)">
+        <kbd>V</kbd>
+      </button>
+    </nav>
+
+    <!-- HUD GÓC TRÊN PHẢI: NÚT NHANH -->
+    <div class="hud-top-right">
+      <button class="hud-btn" id="btnOpenModelsInfo" type="button">📦 File .GLB</button>
+      <button class="hud-btn" id="btnBackLobby" type="button">👤 Đổi nhân vật</button>
+    </div>
+
+    <!-- TÂM NGẮM NHỎ CHO GÓC NHÌN THỨ NHẤT -->
+    <div class="fp-crosshair hidden" id="fpCrosshair"></div>
+
+    <!-- GỢI Ý TƯƠNG TÁC KHI ĐẾN GẦN ĐỒ VẬT (PHÍM E) -->
+    <div class="interact-prompt hidden" id="interactPrompt">
+      <kbd>E</kbd>
+      <span id="interactText">Tương tác</span>
+    </div>
+
+    <!-- THÔNG BÁO NHANH (TOAST) -->
+    <div class="toast-banner hidden" id="toastBanner"></div>
+
+    <!-- THANH ĐIỀU KHIỂN DƯỚI ĐÁY -->
+    <div class="hud-bottom-hints" id="hudBottomHints">
+      <span><strong>W A S D / Mũi tên</strong> đi tới vòng tròn gợi ý</span>
+      <span><strong>Phím E</strong> tương tác khi đứng trong vòng tròn</span>
+      <span><strong>Giữ chuột phải</strong> xoay 360°</span>
+      <span><strong>Lăn chuột</strong> phóng to / thu nhỏ</span>
+      <span><strong>Phím 1–4 / V</strong> đổi góc nhìn</span>
+    </div>
+  </main>
+
+  <!-- =====================================================
+       HIỆU ỨNG ĐI NGỦ 8 TIẾNG
+  ====================================================== -->
+  <div class="sleep-overlay hidden" id="sleepOverlay">
+    <div class="sleep-content">
+      <div class="sleep-moon">🌙</div>
+      <h2>Nhân vật đang ngủ…</h2>
+      <p id="sleepSubtitle">Chu kì ngủ chuẩn sinh học: 8 tiếng (+8 giờ)</p>
+      <div class="sleep-clock" id="sleepClockDisplay">00:00 → 08:00</div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       MODAL: BÀN THÍ NGHIỆM ĐA NĂNG (ĐỢT 1 · ĐỢT 2 · ĐỢT 3)
+  ====================================================== -->
+  <div class="modal-backdrop hidden" id="expModal">
+    <div class="modal-window exp-window">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">PHÒNG THÍ NGHIỆM · SGK SINH HỌC 10 (KẾT NỐI TRI THỨC)</span>
+          <h2>Bàn Thực Hành Đa Năng &amp; Kính Hiển Vi Quang Học</h2>
+        </div>
+        <button class="close-btn" id="btnCloseExpModal" type="button">✕ Thoát bàn (ESC)</button>
+      </div>
+
+      <!-- TAB CHỌN 3 ĐỢT NÂNG CẤP -->
+      <div class="phase-tabs" id="expPhaseTabs">
+        <button class="phase-tab active" type="button" data-phase="1">Đợt 1 · Tế bào &amp; Thẩm thấu (Bài 9, 11)</button>
+        <button class="phase-tab" type="button" data-phase="2">Đợt 2 · Hoạt tính Enzyme (Bài 15)</button>
+        <button class="phase-tab" type="button" data-phase="3">Đợt 3 · Phân bào &amp; Vi sinh (Bài 18, 23)</button>
+      </div>
+
+      <!-- DANH SÁCH THÍ NGHIỆM TRONG ĐỢT ĐANG CHỌN (TỰ RENDER TỪ JS) -->
+      <div class="exp-selector-bar" id="expSelectorBar"></div>
+
+      <div class="exp-workspace">
+        <!-- CỘT TRÁI: NGUYÊN LIỆU, THAM SỐ MÔI TRƯỜNG & QUY TRÌNH -->
+        <div class="exp-bench-panel">
+          <div class="exp-info-box">
+            <h3 id="expActiveTitle">Đang tải bài thực hành…</h3>
+            <p class="exp-materials" id="expMaterialsText"></p>
+          </div>
+
+          <!-- BẢNG THAM SỐ ĐỘNG (NaCl / Nhiệt độ / pH / Giai đoạn phân bào / Thời gian ủ) -->
+          <div class="dynamic-controls hidden" id="expDynamicControls"></div>
+
+          <div class="steps-section">
+            <div class="steps-header">
+              <strong>QUY TRÌNH THỰC HIỆN (CLICK ĐỂ THAO TÁC)</strong>
+              <button class="mini-btn" id="btnResetCurrentExp" type="button">↺ Làm lại bài này</button>
+            </div>
+            <div class="steps-list" id="expStepsList"></div>
+          </div>
+
+          <div class="bench-feedback" id="expFeedbackBox">
+            Hãy thực hiện lần lượt các bước chuẩn bị theo quy trình SGK.
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: KÍNH HIỂN VI QUANG HỌC / MÔ PHỎNG ỐNG NGHIỆM & HŨ LÊN MEN -->
+        <div class="microscope-panel">
+          <div class="scope-top">
+            <span class="scope-badge" id="scopeStatusBadge">Chưa hoàn thành bước chuẩn bị</span>
+            <button class="mini-btn primary hidden" id="btnSaveReport" type="button">💾 Lưu vào Laptop</button>
+          </div>
+
+          <!-- CHUYỂN CHẾ ĐỘ XEM CHO THÍ NGHIỆM LAI (LÊN MEN VI SINH) -->
+          <div class="ferment-toggle hidden" id="hybridViewToggle">
+            <button class="toggle-chip active" id="btnViewBench" type="button">🧪 Quan sát hũ ủ lên men</button>
+            <button class="toggle-chip" id="btnViewMicroscope" type="button">🔬 Soi vi khuẩn Lactic</button>
+          </div>
+
+          <!-- KHUNG 1: THỊ KÍNH HIỂN VI QUANG HỌC -->
+          <div class="view-box" id="microscopeViewBox">
+            <div class="eyepiece-frame">
+              <canvas id="microscopeCanvas" width="420" height="420"></canvas>
+              <div class="eyepiece-crosshair"></div>
+            </div>
+
+            <div class="scope-controls">
+              <div class="scope-row">
+                <span>Vật kính:</span>
+                <div class="lens-btns" id="lensBtns">
+                  <button class="lens-btn active" type="button" data-lens="10">10x</button>
+                  <button class="lens-btn" type="button" data-lens="40">40x</button>
+                  <button class="lens-btn" type="button" data-lens="100">100x</button>
+                </div>
+              </div>
+
+              <div class="scope-row">
+                <label for="focusSlider">Ốc chỉnh nét: <strong id="focusLabel">20%</strong></label>
+                <input type="range" id="focusSlider" min="0" max="100" value="20">
+              </div>
+
+              <div class="scope-row">
+                <label for="lightSlider">Ánh sáng tụ quang: <strong id="lightLabel">85%</strong></label>
+                <input type="range" id="lightSlider" min="35" max="125" value="85">
+              </div>
+            </div>
+          </div>
+
+          <!-- KHUNG 2: MÔ PHỎNG BÀN THÍ NGHIỆM (ENZYME & LÊN MEN) -->
+          <div class="view-box hidden" id="benchViewBox">
+            <div class="bench-frame">
+              <canvas id="benchCanvas" width="460" height="340"></canvas>
+            </div>
+            <div class="bench-live-metrics" id="benchLiveMetrics"></div>
+          </div>
+
+          <!-- KHUNG 3: MÔ HÌNH 3D XOAY 360° NGUYÊN PHÂN / GIẢM PHÂN -->
+          <div class="view-box hidden" id="division3DViewBox">
+            <div class="division3d-frame">
+              <div class="division3d-canvas-wrap" id="division3DCanvasWrap"></div>
+              <div class="div3d-hint">Kéo chuột trái xoay 360° · Lăn chuột phóng to/thu nhỏ</div>
+            </div>
+
+            <div class="div3d-toolbar">
+              <div class="div3d-stage-pills" id="div3DStagePills"></div>
+              <div class="div3d-actions">
+                <button class="div3d-btn" id="btnDiv3DPlay" type="button">▶ Tự chạy các kì</button>
+                <button class="div3d-btn active" id="btnDiv3DRotate" type="button">↻ Tự xoay</button>
+              </div>
+            </div>
+
+            <div class="div3d-caption">
+              <div class="div3d-caption-head">
+                <strong id="div3DStageTitle">Nguyên phân · Kì đầu</strong>
+                <span class="div3d-ploidy" id="div3DPloidyBadge">2n = 4 NST kép</span>
+              </div>
+              <p id="div3DStageDesc"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- =====================================================
+       MÀN HÌNH LAPTOP KHI NHÂN VẬT NGỒI XUỐNG GHẾ (ĐA GÓC NHÌN)
+  ====================================================== -->
+  <section class="laptop-overlay hidden mode-side" id="laptopOverlay" aria-label="Màn hình Laptop cá nhân">
+    <div class="laptop-screen-shell">
+      <div class="laptop-bezel-top">
+        <div class="laptop-dots"><span></span><span></span><span></span></div>
+        <span class="laptop-os-title">💻 BioLab OS · Laptop Cá Nhân</span>
+        <div class="laptop-bezel-actions">
+          <button class="laptop-ctrl-btn" id="btnToggleLaptopPanel" type="button" title="Thu gọn hoặc mở màn hình laptop">Thu gọn</button>
+          <button class="laptop-ctrl-btn stand-btn" id="btnStandUpLaptop" type="button">🧍 Đứng dậy (ESC)</button>
+        </div>
+      </div>
+
+      <div class="laptop-view-strip" id="laptopViewStrip">
+        Đang ngồi dùng Laptop · Nhấn phím <strong>1–4</strong> hoặc <strong>V</strong> để xem ở các góc nhìn khác nhau
+      </div>
+
+      <div class="laptop-screen-body" id="laptopScreenBody"></div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       MODAL: LAPTOP (BÁO CÁO THỰC HÀNH) & SÁCH SGK SINH 10
+  ====================================================== -->
+  <div class="modal-backdrop hidden" id="infoModal">
+    <div class="modal-window info-window">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker" id="infoModalKicker">THIẾT BỊ HỌC TẬP</span>
+          <h2 id="infoModalTitle">Laptop cá nhân</h2>
+        </div>
+        <button class="close-btn" id="btnCloseInfoModal" type="button">✕ Đóng (ESC)</button>
+      </div>
+      <div class="info-modal-body" id="infoModalBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "biolab-3d-app",
+  "version": "1.0.0",
+  "description": "BioLab 3D - Ứng dụng mô phỏng phòng thí nghiệm Sinh học 10 (Kết nối tri thức)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.biologyworld.biolab3d",
+    "productName": "BioLab 3D",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TEN_GITHUB",
+        "repo": "TEN_REPO"
+      }
+    ],
+    "files": [
+      "main.js",
+      "index.html",
+      "style.css",
+      "js/**/*",
+      "models/**/*"
+    ],
+    "win": {
+     "target": "portable"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
