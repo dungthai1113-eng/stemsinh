@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "description": "BioLab 3D - Ứng dụng mô phỏng phòng thí nghiệm Sinh học 10 (Kết nối tri thức)",
   "main": "main.js",
-  "scripts": {
-    "start": "electron .",
-    "build": "electron-builder --win"
-  },
+"scripts": {
+  "start": "electron .",
+  "build": "echo \"Skip build for static web\"",
+  "dist": "electron-builder"
+}
+,
   "build": {
     "appId": "com.biologyworld.biolab3d",
     "productName": "BioLab 3D",
