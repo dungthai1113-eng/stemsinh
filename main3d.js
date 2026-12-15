@@ -824,7 +824,7 @@ function buildRoom(roomId) {
       file: 'chair.glb',
       targetHeight: 1.02,
       parent: roomGroup,
-      position: new THREE.Vector3(1.12, 0, -1.98),
+      position: new THREE.Vector3(1.08, 0, -2.08),
       fallbackBuilder: makeFallbackChair
     });
 
@@ -832,7 +832,7 @@ function buildRoom(roomId) {
       file: 'laptop.glb',
       targetHeight: 0.32,
       parent: roomGroup,
-      position: new THREE.Vector3(1.08, 0.86, -2.76),
+      position: new THREE.Vector3(1.08, 0.86, -2.58),
       fallbackBuilder: makeFallbackLaptop
     });
     registerInteractable(
@@ -1095,8 +1095,14 @@ function applyCameraMode(mode, { silent = false } = {}) {
   if (mode === 'fp') {
     controls.enabled = false;
     camTransition.active = false;
-    if (playerCharObj) playerCharObj.root.visible = false;
-    fpHands.handsRoot.visible = !isSittingAtLaptop;
+    if (playerCharObj) {
+      playerCharObj.root.visible = true;
+      // Chỉ ẩn phần đầu để không che tầm nhìn, giữ tay & chân thật như góc nhìn thứ 3
+      if (playerCharObj.rig && playerCharObj.rig.head) {
+        playerCharObj.rig.head.visible = false;
+      }
+    }
+    fpHands.handsRoot.visible = false;
     fpCrosshair.classList.toggle('hidden', isSittingAtLaptop);
 
     if (isSittingAtLaptop) {
@@ -1109,6 +1115,18 @@ function applyCameraMode(mode, { silent = false } = {}) {
     }
     camera.updateProjectionMatrix();
   } else {
+    controls.enabled = true;
+    fpHands.handsRoot.visible = false;
+    fpCrosshair.classList.add('hidden');
+    if (playerCharObj) {
+      playerCharObj.root.visible = true;
+      if (playerCharObj.rig && playerCharObj.rig.head) {
+        playerCharObj.rig.head.visible = true;
+      }
+    }
+    camera.fov = 48;
+    camera.updateProjectionMatrix();
+
     controls.enabled = true;
     fpHands.handsRoot.visible = false;
     fpCrosshair.classList.add('hidden');
@@ -1205,11 +1223,59 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastBanner.classList.add('hidden'), 2600);
 }
 
+const lowEnergyAlert = document.getElementById('lowEnergyAlert');
+const btnGoToBed = document.getElementById('btnGoToBed');
+const btnDismissEnergyAlert = document.getElementById('btnDismissEnergyAlert');
+let lowEnergyDismissed = false;
+
 function updateEnergyUI() {
-  playerEnergy = Math.max(10, Math.min(100, playerEnergy));
-  document.getElementById('hudEnergyFill').style.width = `${playerEnergy}%`;
-  document.getElementById('hudEnergyText').textContent = `${playerEnergy}%`;
+  playerEnergy = Math.max(0, Math.min(100, playerEnergy));
+  const fillEl = document.getElementById('hudEnergyFill');
+  const textEl = document.getElementById('hudEnergyText');
+  const pillEl = fillEl.closest('.energy-pill');
+
+  fillEl.style.width = `${playerEnergy}%`;
+  textEl.textContent = `${playerEnergy}%`;
+
+  if (playerEnergy < 20) {
+    if (pillEl) pillEl.classList.add('low-energy');
+    if (lowEnergyAlert && !lowEnergyDismissed) {
+      lowEnergyAlert.classList.remove('hidden');
+    }
+  } else {
+    if (pillEl) pillEl.classList.remove('low-energy');
+    if (lowEnergyAlert) lowEnergyAlert.classList.add('hidden');
+    lowEnergyDismissed = false;
+  }
 }
+
+function guidePlayerToBed() {
+  if (lowEnergyAlert) lowEnergyAlert.classList.add('hidden');
+  if (expController.isOpen()) expController.close();
+  if (!infoModal.classList.contains('hidden')) closeInfoModal();
+  if (isSittingAtLaptop) exitLaptopMode({ silent: true });
+
+  if (currentRoom !== 'home') {
+    buildRoom('home');
+  }
+
+  // Đưa nhân vật đứng vào vòng tròn cạnh giường, quay mặt về phía giường
+  playerPos.set(-1.45, 0, -1.8);
+  playerYaw = -Math.PI / 2;
+  fpYaw = Math.PI / 2;
+  fpPitch = -0.18;
+  applyCameraMode(cameraMode, { silent: true });
+  showToast('🛏️ Đã về tới giường ngủ! Bấm phím E để ngủ 8 tiếng hồi sức.');
+}
+
+if (btnGoToBed) btnGoToBed.addEventListener('click', guidePlayerToBed);
+if (btnDismissEnergyAlert) {
+  btnDismissEnergyAlert.addEventListener('click', () => {
+    lowEnergyDismissed = true;
+    if (lowEnergyAlert) lowEnergyAlert.classList.add('hidden');
+  });
+}
+
 
 function toggleCeilingLight() {
   isCeilingLightOn = !isCeilingLightOn;
@@ -1348,7 +1414,7 @@ function enterLaptopMode() {
   isSittingAtLaptop = true;
 
   // Đặt nhân vật ngồi ngay ngắn trên ghế quay mặt thẳng về phía Laptop (-Z)
-  playerPos.set(1.12, 0, -2.01);
+  playerPos.set(1.08, 0, -2.10);
   playerYaw = Math.PI;
   keys.w = keys.s = keys.a = keys.d = false;
 
@@ -1440,7 +1506,7 @@ const expController = createExperimentController({
     showToast(`💾 Đã lưu báo cáo "${title}" vào Laptop!`);
   },
   onEnergyUsed(cost) {
-    playerEnergy = Math.max(10, playerEnergy - cost);
+    playerEnergy = Math.max(0, playerEnergy - cost);
     updateEnergyUI();
   }
 });
@@ -1792,18 +1858,23 @@ function animate() {
 
   if (cameraMode === 'fp') {
     if (isSittingAtLaptop) {
-      // Tầm mắt người ngồi hướng trực tiếp vào màn hình Laptop
-      camera.position.lerp(new THREE.Vector3(1.1, 1.24, -2.06), 0.16);
+      // Tầm mắt người ngồi hướng trực tiếp vào màn hình Laptop & thấy 2 tay đặt trên bàn phím
+      camera.position.lerp(new THREE.Vector3(1.08, 1.24, -2.18), 0.16);
       fpEuler.set(fpPitch, fpYaw, 0, 'YXZ');
       camera.quaternion.setFromEuler(fpEuler);
     } else {
       const headBob = walking ? Math.sin(fpWalkPhase * 2) * 0.032 : 0;
-      camera.position.set(playerPos.x, 1.54 + headBob, playerPos.z);
+      const charScale = playerCharObj ? playerCharObj.root.scale.y : 1;
+      const eyeY = 1.56 * charScale + headBob;
+      const forwardX = -Math.sin(fpYaw);
+      const forwardZ = -Math.cos(fpYaw);
+      camera.position.set(playerPos.x + forwardX * 0.12, eyeY, playerPos.z + forwardZ * 0.12);
       fpEuler.set(fpPitch, fpYaw, 0, 'YXZ');
       camera.quaternion.setFromEuler(fpEuler);
       playerYaw = fpYaw + Math.PI;
     }
   } else {
+
     if (camTransition.active) {
       camera.position.lerp(camTransition.targetPos, 0.12);
       controls.target.lerp(camTransition.targetLook, 0.12);
