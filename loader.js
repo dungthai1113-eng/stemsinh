@@ -261,23 +261,22 @@ export function updateCharacterAnim(charObj, stateOrWalking, delta, elapsed) {
   if (charObj.rig) {
     const { leftHip, rightHip, leftKnee, rightKnee, leftArm, rightArm, torso, head } = charObj.rig;
 
-    if (state === 'sit') {
-      // Hạ hông xuống mặt ghế, gập đùi & đầu gối 90°, đưa 2 tay gõ phím laptop
+        if (state === 'sit') {
+      // Hạ hông xuống mặt ghế, gập đùi & đầu gối 90°, đặt yên 2 tay lên bàn phím laptop
       charObj.bodyGroup.position.y = THREE.MathUtils.lerp(charObj.bodyGroup.position.y, -0.28, 0.18);
       leftHip.rotation.x = THREE.MathUtils.lerp(leftHip.rotation.x, -1.48, 0.18);
       rightHip.rotation.x = THREE.MathUtils.lerp(rightHip.rotation.x, -1.48, 0.18);
       leftKnee.rotation.x = THREE.MathUtils.lerp(leftKnee.rotation.x, 1.48, 0.18);
       rightKnee.rotation.x = THREE.MathUtils.lerp(rightKnee.rotation.x, 1.48, 0.18);
 
-      const typeL = Math.sin(elapsed * 11) * 0.055;
-      const typeR = Math.sin(elapsed * 11 + Math.PI) * 0.055;
-      leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -1.08 + typeL, 0.22);
-      rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -1.08 + typeR, 0.22);
-      leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.18, 0.18);
-      rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.18, 0.18);
+      // Giữ cố định 2 tay đặt ngay ngắn trên bàn phím, không di chuyển
+      leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -1.18, 0.22);
+      rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -1.18, 0.22);
+      leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.22, 0.18);
+      rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.22, 0.18);
 
       torso.rotation.x = THREE.MathUtils.lerp(torso.rotation.x, 0.09, 0.16);
-      torso.position.y = 1.15 + Math.sin(elapsed * 2.2) * 0.008;
+      torso.position.y = 1.15;
       head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, 0.22, 0.16);
     } else {
       const isWalking = state === 'walk';
