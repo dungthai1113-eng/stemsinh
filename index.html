@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BioLab 3D — Thực Hành Sinh Học 10 (V3.0)</title>
+  <title>PHÒNG THÍ NGHIỆM ẢO — Thực Hành Sinh Học 10 (V3.0)</title>
   <link rel="stylesheet" href="style.css">
 
   <script type="importmap">
@@ -23,7 +23,7 @@
   <section class="lobby-overlay" id="lobbyOverlay">
     <div class="lobby-card">
       <div class="lobby-preview-pane">
-        <div class="lobby-badge">BIOLAB 3D · PHIÊN BẢN V3.0 (ĐỢT 1–3)</div>
+        <div class="lobby-badge">PHÒNG THÍ NGHIỆM ẢO 3D · PHIÊN BẢN V3.0 (ĐỢT 1–3)</div>
         <div class="preview-canvas-wrap" id="previewCanvasWrap"></div>
         <div class="preview-caption" id="previewCaption">
           Đang xem trước nhân vật 3D (Kéo để xoay)
@@ -169,6 +169,21 @@
       <span><strong>Phím 1–4 / V</strong> đổi góc nhìn</span>
     </div>
   </main>
+    <!-- =====================================================
+       CẢNH BÁO NĂNG LƯỢNG THẤP (< 20%) CÓ NÚT VỀ GIƯỜNG NGỦ
+  ====================================================== -->
+  <aside class="low-energy-alert hidden" id="lowEnergyAlert" role="alert">
+    <div class="low-energy-icon">😴</div>
+    <div class="low-energy-body">
+      <strong>Năng lượng dưới 20%!</strong>
+      <p>Bạn cần đi ngủ để hồi sức trước khi tiếp tục thực hành.</p>
+      <div class="low-energy-actions">
+        <button class="low-energy-btn primary" id="btnGoToBed" type="button">🛏️ Về giường ngủ</button>
+        <button class="low-energy-btn" id="btnDismissEnergyAlert" type="button">Để sau</button>
+      </div>
+    </div>
+  </aside>
+
 
   <!-- =====================================================
        HIỆU ỨNG ĐI NGỦ 8 TIẾNG
